@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bogklub</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #f5f0e8;
+    color: #2c2c2c;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #888;
+    font-style: italic;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+
+  /* Anbefaling */
+  .rec-section { text-align: center; margin-bottom: 2.5rem; }
+
+  .rec-btn {
+    background: #2c2c2c;
+    color: #f5f0e8;
+    border: none;
+    padding: 1rem 2.5rem;
+    font-size: 1.2rem;
+    font-family: Georgia, serif;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+  .rec-btn:hover { background: #444; }
+
+  .rec-card {
+    display: none;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-top: 1.5rem;
+    text-align: left;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .rec-card.visible { display: block; }
+
+  .rec-card .book-title {
+    font-size: 1.3rem;
+    font-weight: bold;
+    margin-bottom: 0.2rem;
+  }
+  .rec-card .book-author {
+    color: #666;
+    font-style: italic;
+    margin-bottom: 0.75rem;
+  }
+  .rec-card .book-reason {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 0.5rem;
+  }
+  .rec-card .expected-score {
+    font-size: 0.85rem;
+    color: #999;
+    margin-bottom: 1rem;
+  }
+  .rec-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .rec-actions button {
+    padding: 0.5rem 1rem;
+    font-family: Georgia, serif;
+    font-size: 0.9rem;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    background: #fff;
+    transition: background 0.2s;
+  }
+  .rec-actions button:hover { background: #f0ebe3; }
+  .rec-actions .pick-btn { background: #2c2c2c; color: #f5f0e8; border-color: #2c2c2c; }
+  .rec-actions .pick-btn:hover { background: #444; }
+
+  /* Sektioner */
+  .section { margin-bottom: 2.5rem; }
+  .section h2 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #ddd;
+  }
+
+  /* Læseliste */
+  .reading-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #eee;
+  }
+  .reading-list-item .rl-title { font-weight: bold; }
+  .reading-list-item .rl-author { color: #666; font-style: italic; font-size: 0.9rem; }
+  .reading-list-item button {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+    font-family: Georgia, serif;
+    border: 1px solid #ccc;
+    background: #fff;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .reading-list-item button:hover { background: #f0ebe3; }
+  .empty-msg { color: #999; font-style: italic; font-size: 0.9rem; }
+
+  /* Tilføj bog */
+  .add-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .add-form input, .add-form select {
+    padding: 0.6rem;
+    font-family: Georgia, serif;
+    font-size: 0.95rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+  }
+  .add-form button {
+    padding: 0.6rem;
+    font-family: Georgia, serif;
+    font-size: 0.95rem;
+    background: #2c2c2c;
+    color: #f5f0e8;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .add-form button:hover { background: #444; }
+
+  /* Boghistorik */
+  .history-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .history-controls button {
+    padding: 0.4rem 0.8rem;
+    font-family: Georgia, serif;
+    font-size: 0.85rem;
+    border: 1px solid #ccc;
+    background: #fff;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .history-controls button.active { background: #2c2c2c; color: #f5f0e8; border-color: #2c2c2c; }
+
+  .book-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eee;
+    font-size: 0.95rem;
+  }
+  .book-item .book-info { flex: 1; }
+  .book-item .book-info .bi-title { font-weight: bold; }
+  .book-item .book-info .bi-author { color: #666; font-style: italic; font-size: 0.85rem; }
+  .book-item .book-info .bi-meta { color: #999; font-size: 0.8rem; }
+  .book-item .book-score {
+    font-size: 1.1rem;
+    white-space: nowrap;
+    margin-left: 1rem;
+  }
+
+  .stars { color: #c9a84c; }
+
+  /* Statistik */
+  .stats {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat .stat-num {
+    font-size: 1.8rem;
+    font-weight: bold;
+  }
+  .stat .stat-label {
+    font-size: 0.8rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Bogklub</h1>
+  <p class="subtitle">Tryk for din n&aelig;ste bog</p>
+
+  <div class="stats" id="stats"></div>
+
+  <!-- Anbefaling -->
+  <div class="rec-section">
+    <button class="rec-btn" onclick="recommend()">N&aelig;ste bog &#128218;</button>
+    <div class="rec-card" id="recCard">
+      <div class="book-title" id="recTitle"></div>
+      <div class="book-author" id="recAuthor"></div>
+      <div class="book-reason" id="recReason"></div>
+      <div class="expected-score" id="recExpected"></div>
+      <div class="rec-actions">
+        <button class="pick-btn" onclick="pickBook()">Vi l&aelig;ser den &#10003;</button>
+        <button onclick="recommend()">Vis en anden</button>
+        <button onclick="dismissBook()">Ikke interesseret</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Læseliste -->
+  <div class="section" id="readingListSection" style="display:none;">
+    <h2>L&aelig;seliste</h2>
+    <div id="readingList"></div>
+  </div>
+
+  <!-- Tilføj læst bog -->
+  <div class="section">
+    <h2>Tilf&oslash;j l&aelig;st bog</h2>
+    <div class="add-form">
+      <input type="text" id="addTitle" placeholder="Titel">
+      <input type="text" id="addAuthor" placeholder="Forfatter">
+      <select id="addScore">
+        <option value="">V&aelig;lg score...</option>
+        <option value="1">&#9733; (1)</option>
+        <option value="2">&#9733;&#9733; (2)</option>
+        <option value="3">&#9733;&#9733;&#9733; (3)</option>
+        <option value="4">&#9733;&#9733;&#9733;&#9733; (4)</option>
+        <option value="5">&#9733;&#9733;&#9733;&#9733;&#9733; (5)</option>
+        <option value="6">&#9733;&#9733;&#9733;&#9733;&#9733;&#9733; (6)</option>
+      </select>
+      <button onclick="addBook()">Tilf&oslash;j</button>
+    </div>
+  </div>
+
+  <!-- Boghistorik -->
+  <div class="section">
+    <h2>L&aelig;ste b&oslash;ger</h2>
+    <div class="history-controls" id="yearFilters"></div>
+    <div id="bookHistory"></div>
+  </div>
+</div>
+
+<script>
+// === DATA ===
+
+const initialBooks = [
+  { title:"Den Afrikanske Farm", author:"Karen Blixen", score:3, year:"Tidlig", badge:"" },
+  { title:"Fear and Loathing in Las Vegas", author:"Hunter S. Thompson", score:3, year:"Tidlig", badge:"" },
+  { title:"L\u00f8gneren", author:"Martin A. Hansen", score:4, year:"Tidlig", badge:"" },
+  { title:"H\u00e6rv\u00e6rk", author:"Tom Kristensen", score:5, year:"Tidlig", badge:"\ud83e\udd47" },
+  { title:"En halv gul sol", author:"Chimamanda Ngozi Adichie", score:3, year:"Tidlig", badge:"" },
+  { title:"New York Trilogien", author:"Paul Auster", score:4, year:"Tidlig", badge:"" },
+  { title:"Lolita", author:"Vladimir Nabokov", score:5, year:"Tidlig", badge:"" },
+  { title:"The Moon and Sixpence", author:"W. Somerset Maugham", score:3, year:"Tidlig", badge:"" },
+  { title:"Pesten", author:"Albert Camus", score:4, year:"Tidlig", badge:"\ud83e\udd47" },
+  { title:"Atonement", author:"Ian McEwan", score:3, year:"Tidlig", badge:"" },
+  { title:"The Color Purple", author:"Alice Walker", score:4, year:"Tidlig", badge:"" },
+  { title:"Elementarpartikler", author:"Michel Houellebecq", score:4, year:"Tidlig", badge:"" },
+  { title:"Sweetbitter", author:"Stephanie Danler", score:2, year:"Tidlig", badge:"" },
+  { title:"Kongens Fald", author:"Johannes V. Jensen", score:4, year:"Tidlig", badge:"" },
+  { title:"Spionen der kom ind fra kulden", author:"John le Carr\u00e9", score:4, year:"Tidlig", badge:"" },
+  { title:"The Great Gatsby", author:"F. Scott Fitzgerald", score:4, year:"Tidlig", badge:"" },
+  { title:"De sataniske vers", author:"Salman Rushdie", score:0, year:"Tidlig", badge:"UB" },
+  { title:"Naiv.Super", author:"Erlend Loe", score:5, year:"Tidlig", badge:"" },
+  { title:"High Fidelity", author:"Nick Hornby", score:5, year:"Tidlig", badge:"\ud83e\udd47" },
+  { title:"Himmerige og Helvede", author:"Tom Kristensen", score:3, year:"Tidlig", badge:"" },
+  { title:"One Flew Over the Cuckoo\u2019s Nest", author:"Ken Kesey", score:5, year:"Tidlig", badge:"" },
+  { title:"Catch-22", author:"Joseph Heller", score:4, year:"Tidlig", badge:"" },
+  { title:"Just Kids", author:"Patti Smith", score:4, year:"Tidlig", badge:"" },
+  { title:"Cain\u2019s Book", author:"Alexander Trocchi", score:3, year:"Tidlig", badge:"" },
+  { title:"Den Tavse Patient", author:"Alex Michaelides", score:3, year:"Tidlig", badge:"" },
+  { title:"Otte fort\u00e6llinger", author:"J.D. Salinger", score:4, year:"Tidlig", badge:"" },
+  { title:"Niels Lyhne", author:"J.P. Jacobsen", score:3, year:"FY23", badge:"\u2620\ufe0f" },
+  { title:"Slaughterhouse-Five", author:"Kurt Vonnegut", score:3, year:"FY23", badge:"" },
+  { title:"Brideshead Revisited", author:"Evelyn Waugh", score:4, year:"FY23", badge:"\ud83e\udd47" },
+  { title:"Fodboldenglen", author:"Knud Romer", score:4, year:"FY23", badge:"" },
+  { title:"Forvandlingens metode", author:"Edouard Louis", score:4, year:"FY23", badge:"" },
+  { title:"Animal Farm", author:"George Orwell", score:4, year:"FY23", badge:"" },
+  { title:"Sult", author:"Knut Hamsun", score:5, year:"FY23", badge:"" },
+  { title:"The Unbearable Lightness of Being", author:"Milan Kundera", score:4, year:"FY23", badge:"" },
+  { title:"The Picture of Dorian Gray", author:"Oscar Wilde", score:5, year:"FY23", badge:"" },
+  { title:"Mesteren og Margarita", author:"Mikhail Bulgakov", score:5, year:"FY24", badge:"" },
+  { title:"Storebror", author:"Mahir Guven", score:5, year:"FY24", badge:"" },
+  { title:"Less Than Zero", author:"Bret Easton Ellis", score:5, year:"FY24", badge:"" },
+  { title:"A Farewell to Arms", author:"Ernest Hemingway", score:4, year:"FY24", badge:"" },
+  { title:"Giovanni\u2019s Room", author:"James Baldwin", score:6, year:"FY24", badge:"\ud83e\udd47" },
+  { title:"The Rule of Four", author:"Ian Caldwell & Dustin Thomason", score:2, year:"FY24", badge:"\u2620\ufe0f" },
+  { title:"The Big Sleep", author:"Raymond Chandler", score:4, year:"FY24", badge:"" },
+  { title:"Mrs. Dalloway", author:"Virginia Woolf", score:3, year:"FY24", badge:"" },
+  { title:"D\u00f8den i Venedig", author:"Thomas Mann", score:4, year:"FY24", badge:"" },
+  { title:"Bright Lights, Big City", author:"Jay McInerney", score:6, year:"FY25", badge:"\ud83e\udd47" },
+  { title:"K\u00e6rlighed i koleraens tid", author:"Gabriel Garc\u00eda M\u00e1rquez", score:4, year:"FY25", badge:"" },
+  { title:"Franny & Zooey", author:"J.D. Salinger", score:2, year:"FY25", badge:"" },
+  { title:"Cleopatra & Frankenstein", author:"Coco Mellors", score:3, year:"FY25", badge:"" },
+  { title:"Hard Rain Falling", author:"Don Carpenter", score:4, year:"FY25", badge:"", suggestedBy:"Emil, Jens" },
+  { title:"Portnoy\u2019s Complaint", author:"Philip Roth", score:3, year:"FY25", badge:"", suggestedBy:"Paul" },
+  { title:"Razorblade Tears", author:"S.A. Cosby", score:2, year:"FY25", badge:"\u2620\ufe0f" },
+  { title:"Buddenbrooks", author:"Thomas Mann", score:5, year:"FY25", badge:"", suggestedBy:"Emil/Mads" },
+  { title:"Ingen ro om natten", author:"Karl Ove Knausg\u00e5rd", score:3, year:"FY25", badge:"", suggestedBy:"Mads" },
+  { title:"Leoparden", author:"Giuseppe Tomasi di Lampedusa", score:3, year:"FY26", badge:"" },
+  { title:"Den unge Werthers lidelser", author:"Johann Wolfgang von Goethe", score:4, year:"FY26", badge:"" },
+  { title:"Of Mice and Men", author:"John Steinbeck", score:5, year:"FY26", badge:"" },
+];
+
+const recommendationPool = [
+  { title:"Steppenwolf", author:"Hermann Hesse", reason:"Eksistentiel outsider-roman med mørk humor — tæt på Hærværk og Sult.", expectedScore:5 },
+  { title:"The Sun Also Rises", author:"Ernest Hemingway", reason:"Hemingways bedste: desillusioneret ungdom i 20'ernes Europa, som A Farewell to Arms men skarpere.", expectedScore:5 },
+  { title:"Den Fremmede", author:"Albert Camus", reason:"Camus' mesterværk om meningsløshed — I elskede Pesten, dette er endnu strammere.", expectedScore:5 },
+  { title:"Notes from Underground", author:"Fjodor Dostojevskij", reason:"Den originale outsider-fortæller. Kort, intens, og mørkt sjov.", expectedScore:5 },
+  { title:"Siddharta", author:"Hermann Hesse", reason:"Kort og smuk roman om at finde sig selv — i stil med Naiv.Super.", expectedScore:5 },
+  { title:"On the Road", author:"Jack Kerouac", reason:"Beat-klassiker med samme energi som Fear and Loathing.", expectedScore:4 },
+  { title:"The Catcher in the Rye", author:"J.D. Salinger", reason:"I gav Otte fortællinger 4 stjerner — dette er Salingers ikoniske roman.", expectedScore:5 },
+  { title:"Forbrydelse og straf", author:"Fjodor Dostojevskij", reason:"Eksistentiel kriminalroman. Dyb, intens, med en uforglemmelig hovedperson.", expectedScore:5 },
+  { title:"The Bell Jar", author:"Sylvia Plath", reason:"Halvautobiografisk om at falde fra hinanden — mørk, skarp og poetisk.", expectedScore:4 },
+  { title:"Nausea", author:"Jean-Paul Sartre", reason:"Eksistentialisme i romanform. Passer perfekt til klubbens smag for Camus.", expectedScore:4 },
+  { title:"A Clockwork Orange", author:"Anthony Burgess", reason:"Mørk satire med unikt sprog — i slægt med Catch-22.", expectedScore:5 },
+  { title:"Brave New World", author:"Aldous Huxley", reason:"Dystopi som Animal Farm men mere filosofisk og provokerende.", expectedScore:4 },
+  { title:"1984", author:"George Orwell", reason:"I gav Animal Farm 4 — dette er Orwells magnum opus.", expectedScore:5 },
+  { title:"Underverdenen", author:"Don DeLillo", reason:"Ambitiøs amerikansk roman. For dem der elskede New York Trilogien.", expectedScore:4 },
+  { title:"The Stranger", author:"Albert Camus", reason:"Hvis I ikke har læst den på originalsproget — Camus' mest tilgængelige.", expectedScore:5 },
+  { title:"Demian", author:"Hermann Hesse", reason:"Kort dannelsesroman om at finde sin egen vej. Tæt på Naiv.Super.", expectedScore:4 },
+  { title:"Tender Is the Night", author:"F. Scott Fitzgerald", reason:"Fitzgeralds mest personlige roman — mørkere og dybere end Gatsby.", expectedScore:5 },
+  { title:"Ham den stansen", author:"Per Petterson", reason:"Norsk mester i stilfærdig prosa. Kort og gribende.", expectedScore:4 },
+  { title:"American Psycho", author:"Bret Easton Ellis", reason:"I gav Less Than Zero 5 — dette er Ellis på sit mest ekstreme.", expectedScore:5 },
+  { title:"The Remains of the Day", author:"Kazuo Ishiguro", reason:"Underspillet mesterværk om fortrydelse — i stil med Brideshead Revisited.", expectedScore:5 },
+  { title:"Tropic of Cancer", author:"Henry Miller", reason:"Rå, ufiltreret prosa fra Paris. Tæt på Cain's Book men vildere.", expectedScore:4 },
+  { title:"Junky", author:"William S. Burroughs", reason:"Beat-litteraturens mørkeste hjørne. For dem der kunne lide Cain's Book.", expectedScore:3 },
+  { title:"The Old Man and the Sea", author:"Ernest Hemingway", reason:"Kort, perfekt Hemingway. En eftermiddags læsning.", expectedScore:4 },
+  { title:"Den lille prins", author:"Antoine de Saint-Exupéry", reason:"Filosofisk fabel — simpel men dyb, som Naiv.Super.", expectedScore:4 },
+  { title:"Hunger", author:"Knut Hamsun", reason:"Allerede læst som Sult — skip denne.", expectedScore:0 },
+  { title:"The Trial", author:"Franz Kafka", reason:"Kafkas mareridt-bureaukrati. Absurd, klaustrofobisk, umulig at glemme.", expectedScore:5 },
+  { title:"Forvandlingen", author:"Franz Kafka", reason:"Kort novelle om at vågne som et insekt. Kafkas mest ikoniske.", expectedScore:5 },
+  { title:"Processen", author:"Franz Kafka", reason:"Eksistentiel retssal-mareridt. Kafka på dansk.", expectedScore:5 },
+  { title:"Pedro Páramo", author:"Juan Rulfo", reason:"Magisk realisme før García Márquez. Kort og drømmeagtig.", expectedScore:4 },
+  { title:"Hundrede års ensomhed", author:"Gabriel García Márquez", reason:"I gav Kærlighed i koleraens tid 4 — dette er hans mesterværk.", expectedScore:5 },
+  { title:"Brødrene Karamazov", author:"Fjodor Dostojevskij", reason:"Dostojevskijs magnum opus. Lang men uforglemmelig.", expectedScore:5 },
+  { title:"Breakfast at Tiffany's", author:"Truman Capote", reason:"Kort, stilfuld New York-novella med ikonisk karakter.", expectedScore:4 },
+  { title:"In Cold Blood", author:"Truman Capote", reason:"True crime som litteratur. Capote på sit mest intense.", expectedScore:4 },
+  { title:"Motorvejen", author:"Cormac McCarthy", reason:"McCarthy-klassiker. Apokalyptisk og poetisk.", expectedScore:4 },
+  { title:"Blood Meridian", author:"Cormac McCarthy", reason:"Brutal, lyrisk, og uforglemmelig. McCarthys mesterværk.", expectedScore:4 },
+  { title:"The Road", author:"Cormac McCarthy", reason:"Kort, ødelæggende og smuk. Far og søn i apokalypsen.", expectedScore:5 },
+  { title:"No Country for Old Men", author:"Cormac McCarthy", reason:"Stram thriller med filosofisk dybde.", expectedScore:4 },
+  { title:"Another Country", author:"James Baldwin", reason:"I gav Giovanni's Room 6 — dette er Baldwin i New York.", expectedScore:6 },
+  { title:"Go Tell It on the Mountain", author:"James Baldwin", reason:"Baldwins debut. Autobiografisk og gribende.", expectedScore:5 },
+  { title:"If Beale Street Could Talk", author:"James Baldwin", reason:"Baldwins mest romantiske roman. Stadig skarp og politisk.", expectedScore:5 },
+  { title:"The Assistant", author:"Bernard Malamud", reason:"Stille, dybsindig New York-roman. Underspillet mesterværk.", expectedScore:4 },
+  { title:"Revolutionary Road", author:"Richard Yates", reason:"Forstadsamerika som fængsel. Skarp som en kniv.", expectedScore:5 },
+  { title:"Jernbanebørn", author:"Christina Hesselholdt", reason:"Moderne dansk litteratur. Eksperimenterende og fint.", expectedScore:3 },
+  { title:"The Heart Is a Lonely Hunter", author:"Carson McCullers", reason:"Ensomhed i den amerikanske Sydstat. Smuk og trist.", expectedScore:4 },
+  { title:"Under vulkanen", author:"Malcolm Lowry", reason:"En alkoholikers sidste dag i Mexico. Mørk poesi, som Hærværk.", expectedScore:5 },
+  { title:"Beloved", author:"Toni Morrison", reason:"Mesterværk om slaveriets spøgelser. I gav The Color Purple 4.", expectedScore:4 },
+  { title:"Song of Solomon", author:"Toni Morrison", reason:"Morrisons mest tilgængelige roman. Eventyrlig og gribende.", expectedScore:4 },
+  { title:"White Noise", author:"Don DeLillo", reason:"Satire over dødsangst i forbrugersamfundet. Mørkt sjov.", expectedScore:4 },
+  { title:"Post Office", author:"Charles Bukowski", reason:"Bukowskis bedste. Rå, sjov, og ærlig outsider-litteratur.", expectedScore:4 },
+  { title:"Women", author:"Charles Bukowski", reason:"Mere Bukowski-kaos. For dem der kan lide rå prosa.", expectedScore:3 },
+  { title:"Ask the Dust", author:"John Fante", reason:"Bukowskis store forbillede. LA-roman med hjerte.", expectedScore:4 },
+  { title:"The Moviegoer", author:"Walker Percy", reason:"Eksistentiel søgen i New Orleans. Stille og dyb.", expectedScore:4 },
+  { title:"Lad den rette komme ind", author:"John Ajvide Lindqvist", reason:"Svensk vampyrroman med overraskende dybde og melankoli.", expectedScore:3 },
+  { title:"Smilla's fornemmelse for sne", author:"Peter Høeg", reason:"Dansk thriller med litterær kvalitet.", expectedScore:3 },
+  { title:"Et lykkeligt satisfait", author:"Dan Turèll", reason:"Dansk noir-poesi i romanform. Københavnsk som Tom Kristensen.", expectedScore:4 },
+  { title:"Tove", author:"Tove Ditlevsen", reason:"Ditlevsens selvbiografiske trilogi (København-delen). Rå ærlighed.", expectedScore:5 },
+  { title:"Gift", author:"Tove Ditlevsen", reason:"Ditlevsens mest intense del af trilogien. Afhængighed og kunst.", expectedScore:5 },
+  { title:"Afhængighed", author:"Tove Ditlevsen", reason:"Ditlevsens finale. Selvdestruktion beskrevet med kirurgisk præcision.", expectedScore:5 },
+  { title:"A Visit from the Goon Squad", author:"Jennifer Egan", reason:"Punk, musik og tid. Innovativ struktur, High Fidelity-energi.", expectedScore:4 },
+  { title:"Less", author:"Andrew Sean Greer", reason:"En forfatters rejse rundt i verden. Charmerende og varm.", expectedScore:3 },
+  { title:"Normal People", author:"Sally Rooney", reason:"Moderne irsk kærlighedshistorie. Kort og effektiv.", expectedScore:3 },
+  { title:"Stoner", author:"John Williams", reason:"Et stille liv som litteratur. Underspillet mesterværk.", expectedScore:5 },
+  { title:"Butcher's Crossing", author:"John Williams", reason:"Williams' western. Natur mod menneske.", expectedScore:4 },
+  { title:"Augustus", author:"John Williams", reason:"Historisk roman i brevform. Williams' sidste og mest ambitiøse.", expectedScore:4 },
+  { title:"The Master and Margarita", author:"Mikhail Bulgakov", reason:"Allerede læst — skip.", expectedScore:0 },
+  { title:"The Handmaid's Tale", author:"Margaret Atwood", reason:"Dystopi med feministisk kant. Tæt på Orwell og Huxley.", expectedScore:4 },
+  { title:"Never Let Me Go", author:"Kazuo Ishiguro", reason:"Stille sci-fi med knust hjerte. Ishiguro på sit bedste.", expectedScore:5 },
+  { title:"Kafka on the Shore", author:"Haruki Murakami", reason:"Magisk realisme møder coming-of-age. Drømmeagtig.", expectedScore:4 },
+  { title:"Norwegian Wood", author:"Haruki Murakami", reason:"Murakamis mest realistiske roman. Tab og ungdom i Tokyo.", expectedScore:4 },
+  { title:"The Wind-Up Bird Chronicle", author:"Haruki Murakami", reason:"Murakamis mest ambitiøse. Mystik og historie.", expectedScore:4 },
+  { title:"Natten", author:"Elie Wiesel", reason:"Holocaust-memoir. Kort, knusende, nødvendig.", expectedScore:4 },
+  { title:"Fahrenheit 451", author:"Ray Bradbury", reason:"Bøger der brændes. Kort dystopi med kærlighed til litteratur.", expectedScore:4 },
+  { title:"East of Eden", author:"John Steinbeck", reason:"I gav Of Mice and Men 5 — dette er Steinbecks epos.", expectedScore:5 },
+  { title:"The Grapes of Wrath", author:"John Steinbeck", reason:"Steinbecks anden klassiker. Social realisme på sit bedste.", expectedScore:5 },
+  { title:"Invisible Man", author:"Ralph Ellison", reason:"Afroamerikansk identitet i USA. Kraftfuld og lyrisk.", expectedScore:5 },
+  { title:"Native Son", author:"Richard Wright", reason:"Rå, uforsonlig roman om race i Chicago.", expectedScore:4 },
+  { title:"Autobiografi af en slave", author:"Frederick Douglass", reason:"Vigtig og velskrevet. Kort.", expectedScore:3 },
+  { title:"A Room with a View", author:"E.M. Forster", reason:"Britisk overklasse-satire. Let og elegant.", expectedScore:3 },
+  { title:"Howards End", author:"E.M. Forster", reason:"Forsters bedste. Klasse og forbindelse i England.", expectedScore:4 },
+  { title:"A Passage to India", author:"E.M. Forster", reason:"Kolonialisme og misforståelser. Dyb og relevant.", expectedScore:4 },
+  { title:"The Long Goodbye", author:"Raymond Chandler", reason:"I gav The Big Sleep 4 — dette er Chandlers mesterværk.", expectedScore:5 },
+  { title:"Samtale i katedralen", author:"Mario Vargas Llosa", reason:"Sydamerikansk storstadsroman. Ambitiøs og intens.", expectedScore:4 },
+  { title:"Festen", author:"Tom Wolfe", reason:"New York-satire. Storslået og sjov.", expectedScore:4 },
+  { title:"The Bonfire of the Vanities", author:"Tom Wolfe", reason:"80'ernes New York dissekeret. Skarp satire.", expectedScore:4 },
+  { title:"Midnight's Children", author:"Salman Rushdie", reason:"Rushdies mesterværk. Magisk realisme fra Indien.", expectedScore:4 },
+  { title:"The Brief Wondrous Life of Oscar Wao", author:"Junot Díaz", reason:"Dominikansk nørd-historie. Sjov, trist, original.", expectedScore:4 },
+  { title:"Sabbath's Theater", author:"Philip Roth", reason:"I kender Roth fra Portnoy — dette er hans vildeste.", expectedScore:4 },
+  { title:"The Human Stain", author:"Philip Roth", reason:"Roths mest elegante roman. Identitet og hemmeligheder.", expectedScore:4 },
+  { title:"Ildsjælen", author:"Sandor Marai", reason:"Ungarsk klassiker om venskab og forræderi. Tæt atmosfære.", expectedScore:4 },
+  { title:"I et spejl, i en gåde", author:"Jostein Gaarder", reason:"Norsk eksistentiel roman. Filosofisk som Naiv.Super.", expectedScore:3 },
+  { title:"Intet", author:"Janne Teller", reason:"Dansk, kort, provokerende. Hvad er mening?", expectedScore:3 },
+  { title:"Hamsun", author:"Ingar Sletten Kolloen", reason:"Biografi om Hamsun — I elskede Sult, her er manden bag.", expectedScore:3 },
+  { title:"Fiesta", author:"Ernest Hemingway", reason:"Hemingways debut — unge amerikanere i Spanien og Paris.", expectedScore:5 },
+  { title:"To the Lighthouse", author:"Virginia Woolf", reason:"Woolfs bedste. Stream of consciousness-mesterværk.", expectedScore:4 },
+  { title:"The Talented Mr. Ripley", author:"Patricia Highsmith", reason:"Psykologisk thriller. Identitetstyveri på den Amalfitanske kyst.", expectedScore:4 },
+  { title:"De urolige", author:"Linn Ullmann", reason:"Skandinavisk familieroman. Intim og velskrevet.", expectedScore:3 },
+  { title:"Romanzo criminale", author:"Giancarlo De Cataldo", reason:"Italiensk gangsterroman. Rå og underholdende.", expectedScore:3 },
+  { title:"Min kamp 1", author:"Karl Ove Knausgård", reason:"I kender Knausgård — her er hans hovedværk.", expectedScore:4 },
+  { title:"Doppler", author:"Erlend Loe", reason:"I elskede Naiv.Super — Loe gør det igen.", expectedScore:4 },
+  { title:"Samlede noveller", author:"Ernest Hemingway", reason:"Hemingways korte form. Perfekt til klubben.", expectedScore:4 },
+  { title:"Story of Your Life and Others", author:"Ted Chiang", reason:"Sci-fi-noveller med filosofisk dybde. Korte, brillante.", expectedScore:4 },
+];
+
+// Filter duplikater (bøger der allerede er læst)
+function cleanPool(pool, readBooks) {
+  const readTitles = new Set(readBooks.map(b => b.title.toLowerCase()));
+  return pool.filter(b => b.expectedScore > 0 && !readTitles.has(b.title.toLowerCase()));
+}
+
+// === STATE ===
+let state = loadState();
+
+function loadState() {
+  const saved = localStorage.getItem('bogklub');
+  if (saved) {
+    const s = JSON.parse(saved);
+    // Merge any new initial books not in saved state
+    const savedTitles = new Set(s.readBooks.map(b => b.title.toLowerCase()));
+    for (const book of initialBooks) {
+      if (!savedTitles.has(book.title.toLowerCase())) {
+        s.readBooks.push(book);
+      }
+    }
+    return s;
+  }
+  return {
+    readBooks: [...initialBooks],
+    dismissed: [],
+    readingList: [],
+    currentRec: null
+  };
+}
+
+function saveState() {
+  localStorage.setItem('bogklub', JSON.stringify(state));
+}
+
+// === RECOMMENDATION ENGINE ===
+function getAvailableRecs() {
+  const readTitles = new Set(state.readBooks.map(b => b.title.toLowerCase()));
+  const dismissedTitles = new Set(state.dismissed.map(t => t.toLowerCase()));
+  const rlTitles = new Set(state.readingList.map(b => b.title.toLowerCase()));
+
+  return recommendationPool.filter(b =>
+    b.expectedScore > 0 &&
+    !readTitles.has(b.title.toLowerCase()) &&
+    !dismissedTitles.has(b.title.toLowerCase()) &&
+    !rlTitles.has(b.title.toLowerCase())
+  );
+}
+
+function weightedRandom(books) {
+  // Compute average score of read books
+  const scored = state.readBooks.filter(b => b.score > 0);
+  const avgScore = scored.length > 0 ? scored.reduce((s, b) => s + b.score, 0) / scored.length : 3.5;
+
+  // Weight: higher expected score = more likely
+  const weights = books.map(b => Math.pow(b.expectedScore, 2));
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < books.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return books[i];
+  }
+  return books[books.length - 1];
+}
+
+function recommend() {
+  const available = getAvailableRecs();
+  const card = document.getElementById('recCard');
+
+  if (available.length === 0) {
+    document.getElementById('recTitle').textContent = 'Ingen flere anbefalinger!';
+    document.getElementById('recAuthor').textContent = '';
+    document.getElementById('recReason').textContent = 'I har været igennem alle bøger i puljen. Tilføj flere læste bøger for at forfine jeres smag.';
+    document.getElementById('recExpected').textContent = '';
+    card.classList.add('visible');
+    return;
+  }
+
+  const pick = weightedRandom(available);
+  state.currentRec = pick;
+
+  document.getElementById('recTitle').textContent = pick.title;
+  document.getElementById('recAuthor').textContent = pick.author;
+  document.getElementById('recReason').textContent = pick.reason;
+  document.getElementById('recExpected').innerHTML = 'Forventet score: ' + starsHTML(pick.expectedScore);
+  card.classList.add('visible');
+}
+
+function pickBook() {
+  if (!state.currentRec) return;
+  state.readingList.push({ title: state.currentRec.title, author: state.currentRec.author });
+  state.currentRec = null;
+  document.getElementById('recCard').classList.remove('visible');
+  saveState();
+  renderReadingList();
+}
+
+function dismissBook() {
+  if (!state.currentRec) return;
+  state.dismissed.push(state.currentRec.title);
+  state.currentRec = null;
+  saveState();
+  recommend();
+}
+
+// === ADD BOOK ===
+function addBook() {
+  const title = document.getElementById('addTitle').value.trim();
+  const author = document.getElementById('addAuthor').value.trim();
+  const score = parseInt(document.getElementById('addScore').value);
+
+  if (!title || !score) return;
+
+  state.readBooks.push({ title, author, score, year: 'FY26', badge: '', suggestedBy: '' });
+
+  // Remove from reading list if present
+  state.readingList = state.readingList.filter(b => b.title.toLowerCase() !== title.toLowerCase());
+
+  saveState();
+  document.getElementById('addTitle').value = '';
+  document.getElementById('addAuthor').value = '';
+  document.getElementById('addScore').value = '';
+  renderHistory();
+  renderReadingList();
+  renderStats();
+}
+
+// === READING LIST ===
+function removeFromReadingList(index) {
+  state.readingList.splice(index, 1);
+  saveState();
+  renderReadingList();
+}
+
+function renderReadingList() {
+  const section = document.getElementById('readingListSection');
+  const container = document.getElementById('readingList');
+
+  if (state.readingList.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+  container.innerHTML = state.readingList.map((b, i) => `
+    <div class="reading-list-item">
+      <div>
+        <span class="rl-title">${esc(b.title)}</span><br>
+        <span class="rl-author">${esc(b.author)}</span>
+      </div>
+      <button onclick="removeFromReadingList(${i})">Fjern</button>
+    </div>
+  `).join('');
+}
+
+// === HISTORY ===
+let currentFilter = 'Alle';
+
+function renderHistory(filter) {
+  if (filter !== undefined) currentFilter = filter;
+
+  const years = ['Alle', ...new Set(state.readBooks.map(b => b.year))];
+  const filtersEl = document.getElementById('yearFilters');
+  filtersEl.innerHTML = years.map(y => `
+    <button class="${y === currentFilter ? 'active' : ''}" onclick="renderHistory('${y}')">${y}</button>
+  `).join('');
+
+  const books = currentFilter === 'Alle'
+    ? [...state.readBooks]
+    : state.readBooks.filter(b => b.year === currentFilter);
+
+  // Sort: highest score first, then alphabetical
+  books.sort((a, b) => (b.score || 0) - (a.score || 0) || a.title.localeCompare(b.title));
+
+  const container = document.getElementById('bookHistory');
+  container.innerHTML = books.map(b => `
+    <div class="book-item">
+      <div class="book-info">
+        <span class="bi-title">${esc(b.title)}</span> ${b.badge || ''}
+        <br><span class="bi-author">${esc(b.author)}</span>
+        ${b.suggestedBy ? `<br><span class="bi-meta">Foreslået af: ${esc(b.suggestedBy)}</span>` : ''}
+      </div>
+      <div class="book-score">
+        ${b.score > 0 ? '<span class="stars">' + starsHTML(b.score) + '</span>' : '<span style="color:#999">UB</span>'}
+      </div>
+    </div>
+  `).join('');
+}
+
+// === STATS ===
+function renderStats() {
+  const scored = state.readBooks.filter(b => b.score > 0);
+  const avg = scored.length > 0 ? (scored.reduce((s, b) => s + b.score, 0) / scored.length).toFixed(1) : '—';
+  const best = scored.length > 0 ? scored.reduce((a, b) => a.score > b.score ? a : b) : null;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-num">${state.readBooks.length}</div><div class="stat-label">Bøger læst</div></div>
+    <div class="stat"><div class="stat-num">${avg}</div><div class="stat-label">Gns. score</div></div>
+    <div class="stat"><div class="stat-num">${getAvailableRecs().length}</div><div class="stat-label">Anbefalinger</div></div>
+  `;
+}
+
+// === HELPERS ===
+function starsHTML(n) {
+  return '★'.repeat(n) + '<span style="color:#ddd">' + '★'.repeat(6 - n) + '</span>';
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str || '';
+  return d.innerHTML;
+}
+
+// === INIT ===
+renderStats();
+renderHistory();
+renderReadingList();
+</script>
+</body>
+</html>
