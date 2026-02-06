@@ -491,12 +491,16 @@ function getAvailableRecs() {
 }
 
 function weightedRandom(books) {
-  // Compute average score of read books
-  const scored = state.readBooks.filter(b => b.score > 0);
-  const avgScore = scored.length > 0 ? scored.reduce((s, b) => s + b.score, 0) / scored.length : 3.5;
+  // Find forfattere vi allerede har læst
+  const readAuthors = new Set(state.readBooks.map(b => b.author.toLowerCase()));
 
-  // Weight: higher expected score = more likely
-  const weights = books.map(b => Math.pow(b.expectedScore, 2));
+  // Weight: højere expected score = mere sandsynlig
+  // Bonus: nye forfattere (ikke læst før) får 3x vægt
+  const weights = books.map(b => {
+    const baseWeight = Math.pow(b.expectedScore, 2);
+    const isNewAuthor = !readAuthors.has(b.author.toLowerCase());
+    return isNewAuthor ? baseWeight * 3 : baseWeight;
+  });
   const total = weights.reduce((s, w) => s + w, 0);
   let r = Math.random() * total;
   for (let i = 0; i < books.length; i++) {
@@ -638,7 +642,6 @@ function renderStats() {
 
   document.getElementById('stats').innerHTML = `
     <div class="stat"><div class="stat-num">${state.readBooks.length}</div><div class="stat-label">Bøger læst</div></div>
-    <div class="stat"><div class="stat-num">${avg}</div><div class="stat-label">Gns. score</div></div>
     <div class="stat"><div class="stat-num">${getAvailableRecs().length}</div><div class="stat-label">Anbefalinger</div></div>
   `;
 }
